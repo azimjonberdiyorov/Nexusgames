@@ -1,0 +1,6 @@
+{
+  "name": "@nexus/game-checkers",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@nexus/game-chess",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  }
+}

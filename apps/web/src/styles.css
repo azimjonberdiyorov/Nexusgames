@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+}
+:root { --bg: #f4f6fc; --fg: #101426; --card: #ffffff; --line: #dde2f0; --muted: #636b84; color-scheme: light; }
+:root.dark { --bg: #070a16; --fg: #eef0ff; --card: #10152b; --line: #232a4a; --muted: #8e96b8; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+.field { width: 100%; min-height: 2.75rem; border-radius: 0.75rem; border: 1px solid var(--line); background: var(--card); padding-inline: 0.75rem; }

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: nexus-games
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: BOT_TOKEN, sync: false }
+      - { key: BOT_USERNAME, sync: false }
+      - { key: OWNER_TELEGRAM_ID, sync: false }
+      - { key: DATABASE_URL, sync: false }
+      - { key: SESSION_SECRET, generateValue: true }
