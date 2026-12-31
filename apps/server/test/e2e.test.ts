@@ -1,4 +1,7 @@
 /** Boots the real server (embedded PostgreSQL) and talks to it over HTTP and WebSocket. */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { createDb } from '../src/db';
@@ -157,8 +160,41 @@ describe('server', () => {
 });
 
 describe('migrations', () => {
-  it('can be applied again without errors', async () => {
-    const db = await createDb();
-    await db.close();
+  it('tracks migrations, preserves OWNER, and awards XP idempotently across restarts', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'nexus-migrations-'));
+    try {
+      let db = await createDb(undefined, dir);
+      try {
+        const applied = await db.q('select name from public.nexus_schema_migrations order by name');
+        expect(applied.map((m) => m.name)).toEqual([
+          '0001_init.sql',
+          '0002_owner_guard_and_idempotent_xp.sql',
+          '0003_owner_truncate_guard.sql',
+        ]);
+        await db.q("insert into profiles(id,name) values(91,'RPC test')");
+        await db.q("select public.award_xp_idempotent(91,'test',25,'test-ref')");
+        await db.q("select public.award_xp_idempotent(91,'test',25,'test-ref')");
+        await db.q("insert into user_roles(user_id,role) values(91,'OWNER')");
+        await expect(db.q('truncate table user_roles')).rejects.toThrow(/OWNER role is permanent/);
+        const [profile] = await db.q('select xp from profiles where id=91');
+        const [owner] = await db.q("select count(*)::int count from user_roles where role='OWNER'");
+        const [transactions] = await db.q("select count(*)::int count from xp_transactions where user_id=91");
+        expect(profile!.xp).toBe(25);
+        expect(owner!.count).toBe(1);
+        expect(transactions!.count).toBe(1);
+      } finally {
+        await db.close();
+      }
+
+      db = await createDb(undefined, dir);
+      try {
+        const applied = await db.q('select name from public.nexus_schema_migrations');
+        expect(applied).toHaveLength(3);
+      } finally {
+        await db.close();
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

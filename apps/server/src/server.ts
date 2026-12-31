@@ -59,7 +59,12 @@ function serveStatic(path: string, res: ServerResponse) {
 }
 
 export async function startServer(env: Env) {
-  const db = await createDb(env.databaseUrl, env.databaseUrl || env.memory ? undefined : fileURLToPath(new URL('../../../.data', import.meta.url)));
+  const db = await createDb(
+    env.databaseUrl,
+    env.databaseUrl || env.memory ? undefined : fileURLToPath(new URL('../../../.data', import.meta.url)),
+    env.databaseCaCert,
+    env.production,
+  );
   const sockets = new Map<number, Set<WebSocket>>();
   const bot = createBot(env, db);
   const ch: Channel = {

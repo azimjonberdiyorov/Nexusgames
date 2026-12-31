@@ -4,6 +4,7 @@ import { eloDelta, levelFromXp, parseTimeControl } from '../../../packages/share
 import { chess, toIndex } from '../../../packages/game-chess/src';
 import { bestMove, checkers, encode, generate } from '../../../packages/game-checkers/src';
 import { signSession, validateInitData, verifySession } from '../src/auth';
+import { readEnv } from '../src/env';
 import { nextRound, standings, type Format, type PMatch } from '../src/pairing';
 
 const playChess = (ids: string[]) => ids.reduce((s, id) => chess.apply(s, id)!.state, chess.init());
@@ -85,11 +86,30 @@ describe('telegram authentication', () => {
     expect(validateInitData(sign('T', fields), 'other')).toBeNull();
     expect(validateInitData(sign('T', fields).replace('42', '43'), 'T')).toBeNull();
     expect(validateInitData(sign('T', { ...fields, auth_date: '1000' }), 'T')).toBeNull();
+    expect(validateInitData(`${sign('T', fields)}&user=forged`, 'T')).toBeNull();
+    expect(validateInitData(sign('T', { ...fields, user: JSON.stringify({ id: -1 }) }), 'T')).toBeNull();
   });
   it('rejects forged session tokens', () => {
     const t = signSession(7, 'secret');
     expect(verifySession(t, 'secret')).toBe(7);
     expect(verifySession(t.replace(/^7/, '8'), 'secret')).toBeNull();
+    expect(verifySession(signSession(-7, 'secret'), 'secret')).toBeNull();
+  });
+});
+
+describe('production configuration', () => {
+  const config = {
+    NODE_ENV: 'production',
+    BOT_TOKEN: 'placeholder-token',
+    DATABASE_URL: 'postgresql://db.example.test/nexus',
+    OWNER_TELEGRAM_ID: '42',
+    SESSION_SECRET: 'x'.repeat(32),
+    RENDER_EXTERNAL_URL: 'https://nexus.example.test',
+  };
+
+  it('uses Render URL by default and rejects a non-HTTPS Mini App override', () => {
+    expect(readEnv(config).webAppUrl).toBe('https://nexus.example.test');
+    expect(() => readEnv({ ...config, WEBAPP_URL: 'http://nexus.example.test' })).toThrow(/HTTPS required/);
   });
 });
 
