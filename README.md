@@ -2,68 +2,27 @@
 
 Telegram Mini App: shaxmat va shashka, AI, onlayn o‘yin, xonalar, turnirlar, reyting, admin panel. O‘zbek va ingliz tillarida.
 
-## A. Ishga tushirish (bepul, telefonning o‘zida ham bo‘ladi)
+## A. Render + Supabase deployment
 
-### 1-qadam. Telegram bot
-1. Telegramda **@BotFather** → `/newbot` → nom va username bering.
-2. Bergan **tokenni** saqlang. Uni hech kimga va hech qaysi chatga yubormang.
-3. **@userinfobot** ga yozib, o‘zingizning **raqamli ID**ingizni oling (siz OWNER bo‘lasiz).
+Ilova bitta Render web-service sifatida ishlaydi: shu xizmat React frontend, REST API, WebSocket va Telegram botni ishga tushiradi. Frontendni Vercel’ga alohida joylashtirmang. To‘liq ko‘rsatma: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-### 2-qadam. Ma’lumotlar bazasi (Supabase)
-1. supabase.com → **New project**. Database parolini saqlang.
-2. Yuqoridagi **Connect** → **Session pooler** qatorini nusxalang.
-3. Undagi `[YOUR-PASSWORD]` o‘rniga parolingizni qo‘ying. Parolda faqat harf va raqam bo‘lsa oson.
+Render Blueprint (`render.yaml`) orqali repozitoriyani ulang va quyidagilarni maxfiy Render environment variables sifatida kiriting:
 
-Jadvallarni qo‘lda yaratish shart emas: server o‘zi yaratadi.
-
-### 3-qadam. Kodni GitHub’ga yuklash
-1. github.com’da `nexus-games` repozitoriyasini oching (yo‘q bo‘lsa yarating, “Add README”ni belgilang). Iloji bo‘lsa **Private** qiling.
-2. **Add file → Upload files** → `nexus-games.zip` → **Commit changes**.
-3. **Code → Codespaces → Create codespace on main**.
-4. Pastdagi terminalga navbat bilan yozing:
-
-```bash
-git switch -c nexus-v1
-unzip -o nexus-games.zip && rm nexus-games.zip
-npm ci && npm run check
-git add -A && git commit -m "NEXUS GAMES v1"
-git push -u origin nexus-v1
-```
-
-5. GitHub’da **Compare & pull request** → o‘zgarishlarni ko‘ring → **Merge**.
-
-### 4-qadam. Serverga joylash (Render)
-1. render.com → GitHub bilan kiring → **New → Blueprint** → `nexus-games`.
-2. So‘ralgan qiymatlarni kiriting:
-
-| Nomi | Qiymati |
+| O‘zgaruvchi | Qiymati |
 |---|---|
-| BOT_TOKEN | 1-qadamdagi token |
-| BOT_USERNAME | bot username (`@`siz) |
-| OWNER_TELEGRAM_ID | sizning raqamli ID |
-| DATABASE_URL | 2-qadamdagi qator |
+| `BOT_TOKEN` | @BotFather bergan token |
+| `BOT_USERNAME` | Bot username, `@` belgisiz |
+| `OWNER_TELEGRAM_ID` | OWNER bo‘ladigan Telegram raqamli ID |
+| `DATABASE_URL` | Supabase PostgreSQL ulanish URL’i |
+| `SESSION_SECRET` | Render avtomatik yaratadi |
 
-`SESSION_SECRET` avtomatik yaratiladi.
-
-3. **Apply**. Tugagach `https://....onrender.com` manzilini oling.
-4. `manzil/health` ochilganda `ok` chiqishi kerak.
-
-### 5-qadam. Mini App’ni botga ulash
-@BotFather → `/mybots` → botingiz → **Bot Settings**:
-- **Configure Mini App → Enable Mini App** → Render manzilini kiriting (taklif havolalari shunga bog‘liq).
-- **Menu Button** → xuddi shu manzil.
-
-### 6-qadam. Tekshirish
-1. Botga `/start` yozing → tugmani bosing.
-2. **Profil** bo‘limida rolingiz `OWNER` bo‘lishi kerak.
-3. Ikkinchi telefon/akkaunt bilan: xona yarating, havolani yuboring, o‘ynang.
-4. Taslim bo‘lish, internetni 20 soniya o‘chirib yoqish, turnir yaratishni sinab ko‘ring.
+`WEBAPP_URL` ixtiyoriy; bo‘sh bo‘lsa server Render bergan `RENDER_EXTERNAL_URL`dan foydalanadi. `DATABASE_CA_CERT` faqat Supabase yoki hosting provayderi maxsus CA sertifikatini talab qilganda ishlatiladi. Yangi bazada server SQL migratsiyalarni versiyalar jadvali orqali bir marta qo‘llaydi. Mavjud bazani ko‘rsatma bo‘yicha baseline qilmasdan ishga tushirmang. BotFather’dagi Mini App va Menu Button URL’larini Render HTTPS manziliga o‘rnating. `/health` `ok` qaytarishi kerak.
 
 ## B. Kompyuterda sinash (Node.js 22)
 
 ```bash
 npm ci
-cp .env.example .env      # DEV_AUTH=true, OWNER_TELEGRAM_ID=1 qiling
+cp .env.example .env      # faqat lokal sinov uchun; DEV_AUTH production’da ishlamaydi
 npm run dev
 ```
 `http://localhost:5173/?dev=1` va boshqa oynada `?dev=2`. `DATABASE_URL` bo‘sh bo‘lsa, ichki baza `.data/` da saqlanadi.
@@ -81,7 +40,7 @@ npm run dev
 - O‘yin rasmlari oddiy belgilar; 3D illustratsiyalar yo‘q. Narda, domino, reversi, durak, X va O — “Tez kunda”.
 - Monitoring (masalan Sentry) ulanmagan. Zaxira nusxa: Supabase tarifingizdagi backup imkoniyatini tekshiring yoki vaqti-vaqti bilan `pg_dump` qiling.
 - Stockfish GPL-3.0 litsenziyasida (`/stockfish/COPYING.txt`).
-- Baza ulanishi TLS bilan, lekin sertifikat tekshirilmaydi; jiddiy foydalanishdan oldin Supabase CA sertifikatini ulang.
+- PostgreSQL TLS sertifikatlari tekshiriladi; tekshiruvni o‘chirmang. Zarur bo‘lsa, provayder bergan CA’ni `DATABASE_CA_CERT` orqali bering.
 
 ## Tuzilma
 
